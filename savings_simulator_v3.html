@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資産成長シミュレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600;700&family=DM+Mono:wght@300;400;500&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c0f;
+  --bg2: #111318;
+  --bg3: #181c22;
+  --border: #252a34;
+  --border2: #2e3545;
+  --gold: #c9a94a;
+  --gold2: #e8c96a;
+  --gold3: #f5e4a8;
+  --text: #e8e4dc;
+  --text2: #9a9790;
+  --text3: #5c5a56;
+  --green: #4aad7a;
+  --green2: #62c990;
+  --blue: #4a7fc9;
+  --blue2: #6a9fe8;
+  --red: #e05252;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Serif JP', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* HERO */
+.hero {
+  position: relative;
+  padding: 64px 24px 48px;
+  text-align: center;
+  overflow: hidden;
+}
+.hero::before {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(74,127,201,0.10) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero-label {
+  display:inline-block;
+  font-family:'DM Mono',monospace;
+  font-size:10px; letter-spacing:0.3em;
+  color: var(--blue2);
+  border:1px solid rgba(74,127,201,0.3);
+  padding:4px 16px; border-radius:2px;
+  margin-bottom:20px; text-transform:uppercase;
+}
+.hero h1 {
+  font-family:'Playfair Display',serif;
+  font-size: clamp(26px,5.5vw,52px);
+  font-weight:900; line-height:1.15; letter-spacing:-0.02em;
+  background: linear-gradient(135deg, var(--gold3) 0%, var(--blue2) 50%, var(--gold2) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.hero-sub { margin-top:14px; font-size:13px; color:var(--text2); font-weight:300; letter-spacing:0.05em; }
+.divider-ornament {
+  display:flex; align-items:center; gap:12px;
+  justify-content:center; margin:28px auto; max-width:300px;
+}
+.divider-ornament::before,.divider-ornament::after {
+  content:''; flex:1; height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent); opacity:0.4;
+}
+.divider-ornament span { font-size:16px; color:var(--blue2); opacity:0.7; }
+
+/* CONTAINER */
+.container { max-width:1000px; margin:0 auto; padding:0 20px 80px; }
+
+/* CARD */
+.card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; padding:28px; margin-bottom:20px;
+  position:relative; overflow:hidden;
+}
+.card::before {
+  content:''; position:absolute; top:0;left:0;right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent); opacity:0.4;
+}
+.card-title {
+  font-family:'DM Mono',monospace; font-size:10px;
+  letter-spacing:0.25em; color:var(--blue2);
+  text-transform:uppercase; margin-bottom:20px;
+}
+
+/* FORM */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media(max-width:600px){ .form-grid{ grid-template-columns:1fr; } }
+.form-group { display:flex; flex-direction:column; gap:8px; }
+.form-group label { font-size:11px; letter-spacing:0.1em; color:var(--text2); font-family:'DM Mono',monospace; }
+.form-group input, .form-group select {
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:4px; padding:10px 14px;
+  color:var(--text); font-family:'DM Mono',monospace; font-size:14px;
+  outline:none; width:100%; -webkit-appearance:none; appearance:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.form-group input:focus,.form-group select:focus {
+  border-color:var(--blue); box-shadow:0 0 0 2px rgba(74,127,201,0.15);
+}
+.select-wrap { position:relative; }
+.select-wrap::after {
+  content:'▾'; position:absolute; right:12px; top:50%;
+  transform:translateY(-50%); color:var(--blue2); pointer-events:none; font-size:12px;
+}
+.input-hint { font-size:10px; color:var(--text3); font-family:'DM Mono',monospace; margin-top:2px; }
+
+/* TAX SECTION */
+.tax-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+@media(max-width:600px){ .tax-grid{ grid-template-columns:1fr; } }
+.tax-toggle {
+  display:flex; align-items:center; gap:10px;
+  padding:12px 14px; background:var(--bg3);
+  border:1px solid var(--border2); border-radius:4px;
+  cursor:pointer; transition:border-color 0.2s;
+}
+.tax-toggle:hover { border-color:var(--blue2); }
+.tax-toggle input[type=checkbox] { display:none; }
+.tax-dot {
+  width:16px; height:16px; border-radius:50%;
+  border:2px solid var(--border2); flex-shrink:0;
+  transition:all 0.2s; position:relative;
+}
+.tax-toggle.active .tax-dot {
+  border-color:var(--blue2); background:var(--blue);
+}
+.tax-toggle.active .tax-dot::after {
+  content:'✓'; position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%); font-size:9px; color:#fff;
+}
+.tax-label { font-family:'DM Mono',monospace; font-size:11px; color:var(--text2); line-height:1.4; }
+.tax-label strong { color:var(--text); display:block; font-size:12px; margin-bottom:2px; }
+
+/* INFLATION BOX */
+.inflation-box {
+  margin-top:16px; padding:14px 16px;
+  background:rgba(201,169,74,0.06);
+  border:1px solid rgba(201,169,74,0.25); border-radius:4px;
+  display:flex; align-items:flex-start; gap:12px;
+}
+.inflation-box .inf-icon { font-size:18px; flex-shrink:0; margin-top:2px; }
+.inflation-box .inf-text { font-family:'DM Mono',monospace; font-size:11px; color:var(--text2); line-height:1.7; }
+.inflation-box .inf-text strong { color:var(--gold2); }
+
+/* PRODUCTS GRID */
+.products-section { margin-top:20px; }
+.products-label { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.2em; color:var(--text3); text-transform:uppercase; margin-bottom:12px; }
+.product-category { margin-bottom:20px; }
+.category-title {
+  font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em;
+  color:var(--text3); text-transform:uppercase; margin-bottom:8px;
+  padding-left:8px; border-left:2px solid var(--border2);
+}
+.category-title.cat-savings { border-color:var(--green); color:var(--green2); }
+.category-title.cat-time { border-color:var(--blue); color:var(--blue2); }
+.category-title.cat-etf { border-color:var(--gold); color:var(--gold2); }
+.category-title.cat-stock { border-color:#c97a4a; color:#e8a06a; }
+
+.product-list { display:flex; flex-wrap:wrap; gap:8px; }
+.product-chip {
+  padding:6px 12px; border-radius:20px;
+  border:1px solid var(--border2); background:var(--bg3);
+  font-family:'DM Mono',monospace; font-size:11px; color:var(--text2);
+  cursor:pointer; transition:all 0.2s; user-select:none;
+}
+.product-chip:hover { border-color:var(--text2); color:var(--text); }
+.product-chip.selected { border-color:var(--gold); color:var(--gold2); background:rgba(201,169,74,0.1); }
+.product-chip.selected.cat-savings { border-color:var(--green); color:var(--green2); background:rgba(74,173,122,0.1); }
+.product-chip.selected.cat-time { border-color:var(--blue); color:var(--blue2); background:rgba(74,127,201,0.1); }
+.product-chip.selected.cat-stock { border-color:#c97a4a; color:#e8a06a; background:rgba(201,122,74,0.1); }
+
+/* CALC BTN */
+.calc-btn {
+  width:100%; margin-top:24px; padding:14px;
+  background:linear-gradient(135deg,#1a3a6a,var(--blue),#1a3a6a);
+  background-size:200% 100%; border:none; border-radius:4px;
+  color:#fff; font-family:'Noto Serif JP',serif;
+  font-size:15px; font-weight:700; letter-spacing:0.1em;
+  cursor:pointer; transition:background-position 0.4s,transform 0.15s;
+}
+.calc-btn:hover { background-position:100% 0; transform:translateY(-1px); }
+.calc-btn:active { transform:translateY(0); }
+
+/* RESULTS */
+.hidden { display:none !important; }
+.fade-in { animation:fadeIn 0.5s ease forwards; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+/* RANKING */
+.ranking-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:24px; }
+.rank-item {
+  display:flex; align-items:center; gap:14px;
+  padding:14px 16px; background:var(--bg3);
+  border:1px solid var(--border); border-radius:6px;
+  position:relative; overflow:hidden; transition:border-color 0.2s;
+}
+.rank-item:hover { border-color:var(--border2); }
+.rank-item.rank-1 { border-color:rgba(201,169,74,0.5); background:rgba(201,169,74,0.05); }
+.rank-item.rank-2 { border-color:rgba(180,180,180,0.3); }
+.rank-item.rank-3 { border-color:rgba(180,120,74,0.3); }
+.rank-badge {
+  font-family:'Playfair Display',serif; font-size:20px; font-weight:900;
+  width:36px; text-align:center; flex-shrink:0;
+}
+.rank-1 .rank-badge { color:var(--gold2); }
+.rank-2 .rank-badge { color:#c0c0c0; }
+.rank-3 .rank-badge { color:#c87950; }
+.rank-badge.rank-other { color:var(--text3); font-size:14px; font-family:'DM Mono',monospace; }
+.rank-body { flex:1; min-width:0; }
+.rank-name { font-size:13px; color:var(--text); margin-bottom:4px; }
+.rank-name .rank-tag {
+  font-family:'DM Mono',monospace; font-size:9px;
+  padding:2px 6px; border-radius:2px; margin-left:6px;
+  vertical-align:middle;
+}
+.tag-safe { background:rgba(74,173,122,0.2); color:var(--green2); }
+.tag-invest { background:rgba(201,169,74,0.2); color:var(--gold2); }
+.tag-us { background:rgba(74,127,201,0.2); color:var(--blue2); }
+.tag-warn { background:rgba(224,82,82,0.2); color:#e88888; }
+.rank-bar-outer { height:5px; background:var(--bg2); border-radius:3px; margin-top:6px; overflow:hidden; }
+.rank-bar-inner { height:100%; border-radius:3px; transition:width 1s cubic-bezier(0.23,1,0.32,1); }
+.rank-numbers { text-align:right; flex-shrink:0; }
+.rank-final { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; color:var(--gold2); }
+.rank-gain { font-family:'DM Mono',monospace; font-size:10px; color:var(--green2); margin-top:2px; }
+.rank-gain.negative { color:var(--red); }
+.rank-real { font-family:'DM Mono',monospace; font-size:10px; color:var(--text3); margin-top:1px; }
+
+/* SUMMARY BOXES */
+.summary-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+@media(max-width:600px){ .summary-grid{ grid-template-columns:1fr; } }
+.summary-box {
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:6px; padding:16px; text-align:center;
+}
+.summary-box .s-label { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.2em; color:var(--text3); text-transform:uppercase; margin-bottom:8px; }
+.summary-box .s-val { font-family:'Playfair Display',serif; font-size:22px; font-weight:700; color:var(--blue2); }
+.summary-box .s-sub { font-size:10px; color:var(--text3); font-family:'DM Mono',monospace; margin-top:4px; }
+
+/* CHART */
+.chart-wrap { position:relative; height:320px; margin-top:8px; }
+
+/* TABLE */
+.detail-table { width:100%; border-collapse:collapse; font-family:'DM Mono',monospace; font-size:11px; }
+.detail-table th {
+  text-align:left; padding:8px 10px; color:var(--text3);
+  font-size:9px; letter-spacing:0.15em; border-bottom:1px solid var(--border);
+  text-transform:uppercase; white-space:nowrap;
+}
+.detail-table th.right { text-align:right; }
+.detail-table td { padding:9px 10px; border-bottom:1px solid var(--border); color:var(--text2); }
+.detail-table td.right { text-align:right; }
+.detail-table td.name { color:var(--text); font-size:12px; }
+.detail-table td.gold { color:var(--gold2); }
+.detail-table td.green { color:var(--green2); }
+.detail-table td.blue { color:var(--blue2); }
+.detail-table td.red { color:var(--red); }
+.detail-table tr:last-child td { border-bottom:none; }
+
+/* TAX NOTE */
+.tax-note-box {
+  margin-top:16px; padding:12px 16px;
+  background:rgba(224,82,82,0.05); border:1px solid rgba(224,82,82,0.2);
+  border-radius:4px; font-family:'DM Mono',monospace; font-size:10px;
+  color:var(--text3); line-height:1.8;
+}
+
+/* DISCLAIMER */
+.disclaimer {
+  margin-top:32px; padding:16px 20px;
+  border:1px solid var(--border); border-radius:6px; background:rgba(255,255,255,0.02);
+}
+.disclaimer p { font-size:11px; color:var(--text3); line-height:1.8; font-family:'DM Mono',monospace; }
+.disclaimer p+p { margin-top:6px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">◈ Asset Growth Simulator ◈</div>
+  <h1>資産成長シミュレーター</h1>
+  <p class="hero-sub">預金・ETF・株式、どこに預けたら将来いくらになるか。複利で比較する。</p>
+  <div class="divider-ornament"><span>◆</span></div>
+</div>
+
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-title">▸ 投資条件を入力</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>初期投資額（円）</label>
+        <input type="number" id="initAmount" value="1000000" min="0" step="100000">
+        <span class="input-hint">現在の貯金・元本</span>
+      </div>
+      <div class="form-group">
+        <label>月間積立額（円）</label>
+        <input type="number" id="monthlyAmount" value="30000" min="0" step="5000">
+        <span class="input-hint">毎月追加する金額（0でも可）</span>
+      </div>
+      <div class="form-group">
+        <label>運用期間（年）</label>
+        <input type="number" id="years" value="20" min="1" max="50" step="1">
+        <span class="input-hint">1〜50年</span>
+      </div>
+      <div class="form-group">
+        <label>インフレ率（%）</label>
+        <input type="number" id="inflationRate" value="2.0" min="0" max="10" step="0.1">
+        <span class="input-hint">実質価値の計算に使用</span>
+      </div>
+    </div>
+
+    <!-- Inflation note -->
+    <div class="inflation-box">
+      <div class="inf-icon">📊</div>
+      <div class="inf-text">
+        <strong>インフレ率について：</strong>
+        デフォルト値 <strong>2.0%</strong> は2026年の日本の予想インフレ率（参考値）です。
+        実際のインフレ率は変動するため、将来の実質購買力の参考目安としてご利用ください。
+        「実質値」欄はインフレ考慮後の今日の価値換算額を表します。
+      </div>
+    </div>
+
+    <!-- Tax Settings -->
+    <div style="margin-top:20px">
+      <div class="products-label">税引き後の計算設定</div>
+      <div class="tax-grid">
+        <div class="tax-toggle" id="toggle-jpTax" onclick="toggleTax('jpTax')">
+          <input type="checkbox" id="jpTax" checked>
+          <div class="tax-dot"></div>
+          <div class="tax-label">
+            <strong>国内源泉徴収税（約20.315%）</strong>
+            預金利息・国内ETF分配金・国内株配当に適用
+          </div>
+        </div>
+        <div class="tax-toggle active" id="toggle-usTax" onclick="toggleTax('usTax')">
+          <input type="checkbox" id="usTax" checked>
+          <div class="tax-dot"></div>
+          <div class="tax-label">
+            <strong>米国源泉徴収税（10%）</strong>
+            JEPQ・JEPI など米国ETFの分配金に追加適用（日米租税条約）
+          </div>
+        </div>
+      </div>
+      <div class="tax-note-box">
+        ⚠ 米国ETFの場合：米国で10%徴収後、国内で残額の約20.315%が徴収されます。
+        実効税率は約28.3%前後になります（外国税額控除で一部取り戻せる場合あり）。
+        預金利息・国内株の場合：国内のみで約20.315%が徴収されます。
+        元本成長型商品（預金）の場合は満期時の利息に対して課税されます。
+      </div>
+    </div>
+
+    <!-- Custom Rate Inputs -->
+    <div style="margin-top:20px" id="customRateSection">
+      <div class="products-label">インデックスファンドの利回り設定（カスタム入力）</div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:16px;margin-bottom:4px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label>オルカン 想定利回り（%）</label>
+            <input type="number" id="rate-orcn" value="6.42" min="0.1" max="30" step="0.1">
+            <span class="input-hint">参考：20年平均 6.42%（2025年時点）</span>
+          </div>
+          <div class="form-group">
+            <label>S&P500 想定利回り（%）</label>
+            <input type="number" id="rate-sp500" value="19.68" min="0.1" max="30" step="0.1">
+            <span class="input-hint">参考：直近5年平均 19.68%（デフォルト）/ 超長期平均 約10% / 直近3年 約24.72%</span>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:10px 12px;background:rgba(201,169,74,0.06);border:1px solid rgba(201,169,74,0.2);border-radius:4px;font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);line-height:1.8">
+          ⚠ S&P500の年率リターン実績：6ヵ月 +5.65% / 1年 +22.80% / 3年 +24.72% / 5年・10年 +19.68%（いずれも参考値）<br>
+          　直近は非常に高いリターンが続いていますが、過去のパフォーマンスは将来を保証しません。<br>
+          　長期シミュレーションには保守的な値（7〜10%程度）の使用を推奨します。
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Selection -->
+    <div class="products-section">
+      <div class="products-label">比較する商品を選択（複数選択可）</div>
+
+      <div class="product-category">
+        <div class="category-title cat-savings">🏦 普通預金（元本保証）</div>
+        <div class="product-list" id="list-savings"></div>
+      </div>
+      <div class="product-category">
+        <div class="category-title cat-time">🏛 定期預金（元本保証）</div>
+        <div class="product-list" id="list-time"></div>
+      </div>
+      <div class="product-category">
+        <div class="category-title cat-etf">📈 ETF・投資信託（元本非保証）</div>
+        <div class="product-list" id="list-etf"></div>
+      </div>
+      <div class="product-category">
+        <div class="category-title cat-stock">🏢 個別株（元本非保証）</div>
+        <div class="product-list" id="list-stock"></div>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">◆ シミュレーション実行</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card hidden" id="resultsCard">
+    <div class="card-title">▸ 運用結果ランキング（税引後・複利）</div>
+
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="s-label">元本合計（積立込み）</div>
+        <div class="s-val" id="sum-principal">—</div>
+        <div class="s-sub">初期 + 月次積立 × 期間</div>
+      </div>
+      <div class="summary-box">
+        <div class="s-label">運用期間</div>
+        <div class="s-val" id="sum-years">—</div>
+        <div class="s-sub">複利計算</div>
+      </div>
+      <div class="summary-box">
+        <div class="s-label">インフレ率（参考）</div>
+        <div class="s-val" id="sum-inflation">—</div>
+        <div class="s-sub">2026年予想インフレ率</div>
+      </div>
+    </div>
+
+    <div class="ranking-grid" id="rankingGrid"></div>
+
+    <!-- Chart -->
+    <div style="margin-top:8px">
+      <div class="card-title">▸ 資産成長グラフ（税引後・名目値）</div>
+      <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+    </div>
+
+    <!-- Detail Table -->
+    <div style="margin-top:24px">
+      <div class="card-title">▸ 詳細比較表</div>
+      <div style="overflow-x:auto">
+        <table class="detail-table" id="detailTable">
+          <thead>
+            <tr>
+              <th>商品名</th>
+              <th class="right">利率/利回り</th>
+              <th class="right">税引後利率</th>
+              <th class="right">最終資産額</th>
+              <th class="right">うち運用益</th>
+              <th class="right">実質価値※</th>
+              <th class="right">種別</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:8px">
+        ※実質価値 = インフレ考慮後の今日の購買力換算額
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    <p>⚠ 預金・定期預金は元本保証ですが、ETF・株式は元本非保証であり、損失が生じる可能性があります。</p>
+    <p>⚠ ETF・株式の利回りは2025年の分配金・配当実績をもとにした参考値です。将来の運用成果を保証するものではありません。</p>
+    <p>⚠ 税率は概算です。実際の税額は保有口座の種類（NISA等）・外国税額控除の適用状況により異なります。</p>
+    <p>⚠ インフレ率2.0%は2026年の予想値（参考）です。実際のインフレ率とは異なる場合があります。</p>
+    <p>⚠ 本ツールは投資助言を目的とするものではありません。投資判断はご自身の責任において行ってください。</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ===== PRODUCT DATA =====
+const PRODUCTS = [
+  // 普通預金
+  { id:'aozora_ord', name:'あおぞら銀行BANK支店', cat:'savings', rate:0.0075, tag:'safe', note:'100万円まで0.75%', jpTax:true, usTax:false },
+  { id:'habitto',    name:'Habitto',             cat:'savings', rate:0.006,  tag:'safe', note:'100万円まで0.6%',  jpTax:true, usTax:false },
+  { id:'minna',      name:'みんなの銀行',          cat:'savings', rate:0.005,  tag:'safe', note:'0.5%',           jpTax:true, usTax:false },
+  { id:'aujibun',    name:'auじぶん銀行',          cat:'savings', rate:0.0031, tag:'safe', note:'約0.31%',        jpTax:true, usTax:false },
+  { id:'rakuten',    name:'楽天銀行（マネーブリッジ）', cat:'savings', rate:0.0018, tag:'safe', note:'約0.18%',    jpTax:true, usTax:false },
+  { id:'mega',       name:'メガバンク・ゆうちょ銀行', cat:'savings', rate:0.003,  tag:'safe', note:'約0.3%',      jpTax:true, usTax:false },
+
+  // 定期預金
+  { id:'sbj',        name:'SBJ銀行（定期）',        cat:'time',    rate:0.0135, tag:'safe', note:'1.35%', jpTax:true, usTax:false },
+  { id:'aozora_time',name:'あおぞら銀行BANK（定期）', cat:'time',   rate:0.0125, tag:'safe', note:'1.25%', jpTax:true, usTax:false },
+  { id:'au_time',    name:'auじぶん銀行（定期）',     cat:'time',   rate:0.0125, tag:'safe', note:'1.25%', jpTax:true, usTax:false },
+  { id:'orix',       name:'オリックス銀行（定期）',   cat:'time',    rate:0.012,  tag:'safe', note:'1.20%', jpTax:true, usTax:false },
+
+  // ETF
+  { id:'JEPQ', name:'JEPQ（JPMorgan Nasdaq）',         cat:'etf', rate:0.1087, tag:'us',     note:'利回り約10.87% ※米国税あり', jpTax:true, usTax:true },
+  { id:'JEPI', name:'JEPI（JPMorgan Equity Premium）',  cat:'etf', rate:0.0824, tag:'us',     note:'利回り約8.24% ※米国税あり',  jpTax:true, usTax:true },
+  { id:'INV',  name:'インベスコ世界（毎月決算型）',      cat:'etf', rate:0.0153, tag:'invest', note:'実績利回り約1.53% ※特別分配含む', jpTax:true, usTax:false },
+  { id:'1489', name:'1489 NF・日経高配当50',            cat:'etf', rate:0.0375, tag:'invest', note:'利回り約3.75%', jpTax:true, usTax:false },
+  { id:'1698', name:'1698 日本高配当ETF',               cat:'etf', rate:0.0338, tag:'invest', note:'利回り約3.38%', jpTax:true, usTax:false },
+  { id:'235A', name:'235A Global X高配当30',            cat:'etf', rate:0.0325, tag:'invest', note:'利回り約3.25%', jpTax:true, usTax:false },
+  { id:'orcn', name:'eMAXIS Slim 全世界株式（オルカン）', cat:'etf', rate:0.0642, tag:'invest', note:'20年平均利回り約6.42%（参考値）', jpTax:true, usTax:false, customRate:true },
+  { id:'sp500',name:'eMAXIS Slim 米国株式（S&P500）',    cat:'etf', rate:0.1968, tag:'invest', note:'利回りカスタム入力可。デフォルト10%（超長期米国株平均）', jpTax:true, usTax:false, customRate:true },
+
+  // 個別株
+  { id:'NTT',  name:'NTT（9432）',        cat:'stock', rate:0.035,  tag:'invest', note:'配当利回り約3.5%', jpTax:true, usTax:false },
+  { id:'MUFG', name:'三菱UFJ（8306）',     cat:'stock', rate:0.0373, tag:'invest', note:'配当利回り約3.73%', jpTax:true, usTax:false },
+  { id:'JT',   name:'JT（2914）',         cat:'stock', rate:0.0412, tag:'invest', note:'配当利回り約4.12%', jpTax:true, usTax:false },
+];
+
+const CAT_COLORS = {
+  savings: '#4aad7a',
+  time:    '#4a7fc9',
+  etf:     '#c9a94a',
+  stock:   '#c97a4a',
+};
+
+const TAG_LABELS = {
+  safe:   ['元本保証', 'tag-safe'],
+  invest: ['投資', 'tag-invest'],
+  us:     ['米国ETF', 'tag-us'],
+  warn:   ['高リスク', 'tag-warn'],
+};
+
+// Selected products
+let selected = new Set(['aozora_time','sbj','JEPQ','JEPI','1489','NTT','MUFG','JT','orcn','sp500']);
+let taxState = { jpTax:true, usTax:true };
+let chartInstance = null;
+
+// ===== INIT =====
+function init() {
+  ['savings','time','etf','stock'].forEach(cat => {
+    const el = document.getElementById('list-' + cat);
+    PRODUCTS.filter(p => p.cat === cat).forEach(p => {
+      const chip = document.createElement('div');
+      chip.className = 'product-chip' + (selected.has(p.id) ? ' selected' : '') + ' cat-' + cat;
+      chip.id = 'chip-' + p.id;
+      chip.title = p.note + (p.customRate ? '（上の欄で利回り変更可）' : '');
+      chip.textContent = p.name;
+      chip.onclick = () => toggleProduct(p.id, cat);
+      el.appendChild(chip);
+    });
+  });
+  // init tax toggles
+  updateTaxToggleUI();
+}
+
+function toggleProduct(id, cat) {
+  if (selected.has(id)) selected.delete(id);
+  else selected.add(id);
+  const chip = document.getElementById('chip-' + id);
+  chip.classList.toggle('selected');
+}
+
+function toggleTax(key) {
+  taxState[key] = !taxState[key];
+  updateTaxToggleUI();
+}
+function updateTaxToggleUI() {
+  ['jpTax','usTax'].forEach(k => {
+    const el = document.getElementById('toggle-' + k);
+    if (taxState[k]) el.classList.add('active');
+    else el.classList.remove('active');
+  });
+}
+
+// ===== CALCULATION =====
+function getAfterTaxRate(p) {
+  let rate = getCustomRate(p);
+  if (p.cat === 'savings' || p.cat === 'time') {
+    // Deposit: tax on interest only
+    // We'll handle this in simulation as: interest * (1 - taxRate)
+    const taxRate = taxState.jpTax ? 0.20315 : 0;
+    return { rate, taxRate, effectiveDivRate: rate * (1 - taxRate) };
+  }
+  // Investment: distributions taxed
+  let taxRate = 0;
+  if (p.usTax && taxState.usTax && taxState.jpTax) {
+    // US: 10% withholding, then JP: 20.315% on remainder
+    // effective = 1 - (1-0.10)*(1-0.20315) ≈ 0.2828
+    taxRate = 1 - (1 - 0.10) * (1 - 0.20315);
+  } else if (p.usTax && taxState.usTax && !taxState.jpTax) {
+    taxRate = 0.10;
+  } else if (taxState.jpTax) {
+    taxRate = 0.20315;
+  }
+  return { rate, taxRate, effectiveDivRate: rate * (1 - taxRate) };
+}
+
+function getCustomRate(p) {
+  if (p.id === 'orcn') {
+    const v = parseFloat(document.getElementById('rate-orcn').value);
+    return isNaN(v) ? p.rate : v / 100;
+  }
+  if (p.id === 'sp500') {
+    const v = parseFloat(document.getElementById('rate-sp500').value);
+    return isNaN(v) ? p.rate : v / 100;
+  }
+  return p.rate;
+}
+
+function simulate(p, initAmount, monthlyAmount, years) {
+  const { rate, taxRate, effectiveDivRate } = getAfterTaxRate(p);
+  const totalMonths = years * 12;
+  let balance = initAmount;
+  const yearlyData = [initAmount];
+
+  for (let m = 1; m <= totalMonths; m++) {
+    // Monthly compound: apply monthly rate on balance
+    const monthlyRate = effectiveDivRate / 12;
+    balance = balance * (1 + monthlyRate) + monthlyAmount;
+    if (m % 12 === 0) yearlyData.push(balance);
+  }
+  return yearlyData;
+}
+
+function inflationAdjust(value, years, inflationRate) {
+  return value / Math.pow(1 + inflationRate / 100, years);
+}
+
+function calculate() {
+  const initAmount   = parseFloat(document.getElementById('initAmount').value) || 0;
+  const monthlyAmt   = parseFloat(document.getElementById('monthlyAmount').value) || 0;
+  const years        = parseInt(document.getElementById('years').value) || 10;
+  const inflRate     = parseFloat(document.getElementById('inflationRate').value) || 2.0;
+
+  const totalPrincipal = initAmount + monthlyAmt * 12 * years;
+
+  const products = PRODUCTS.filter(p => selected.has(p.id));
+  if (products.length === 0) { alert('商品を1つ以上選択してください'); return; }
+
+  // Simulate all
+  const results = products.map(p => {
+    const yearlyData = simulate(p, initAmount, monthlyAmt, years);
+    const finalVal   = yearlyData[years];
+    const gain       = finalVal - totalPrincipal;
+    const realVal    = inflationAdjust(finalVal, years, inflRate);
+    const { taxRate, effectiveDivRate } = getAfterTaxRate(p);
+    return { p, yearlyData, finalVal, gain, realVal, taxRate, effectiveDivRate };
+  }).sort((a,b) => b.finalVal - a.finalVal);
+
+  const maxFinal = results[0].finalVal;
+
+  // Summary
+  document.getElementById('sum-principal').textContent = '¥' + Math.round(totalPrincipal).toLocaleString();
+  document.getElementById('sum-years').textContent = years + '年';
+  document.getElementById('sum-inflation').textContent = inflRate.toFixed(1) + '%';
+
+  // Ranking
+  const rankEl = document.getElementById('rankingGrid');
+  rankEl.innerHTML = '';
+  results.forEach((r, i) => {
+    const rank = i + 1;
+    const [tagLabel, tagClass] = TAG_LABELS[r.p.tag] || ['', ''];
+    const barColor = CAT_COLORS[r.p.cat] || '#888';
+    const barPct   = (r.finalVal / maxFinal * 100).toFixed(1);
+    const gainSign = r.gain >= 0 ? '+' : '';
+    const badgeHTML = rank <= 3
+      ? `<div class="rank-badge">${rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉'}</div>`
+      : `<div class="rank-badge rank-other">${rank}</div>`;
+
+    rankEl.innerHTML += `
+      <div class="rank-item rank-${rank <= 3 ? rank : 'other'}">
+        ${badgeHTML}
+        <div class="rank-body">
+          <div class="rank-name">
+            ${r.p.name}
+            <span class="rank-tag ${tagClass}">${tagLabel}</span>
+          </div>
+          <div class="rank-bar-outer">
+            <div class="rank-bar-inner" style="width:${barPct}%;background:${barColor}"></div>
+          </div>
+        </div>
+        <div class="rank-numbers">
+          <div class="rank-final">¥${fmt(r.finalVal)}</div>
+          <div class="rank-gain ${r.gain < 0 ? 'negative' : ''}">${gainSign}¥${fmt(r.gain)}</div>
+          <div class="rank-real">実質 ¥${fmt(r.realVal)}</div>
+        </div>
+      </div>`;
+  });
+
+  // Detail table
+  const tbody = document.getElementById('detailBody');
+  tbody.innerHTML = '';
+  results.forEach(r => {
+    const effPct = (r.effectiveDivRate * 100).toFixed(3);
+    const rawPct = (r.p.rate * 100).toFixed(3);
+    const taxPct = (r.taxRate * 100).toFixed(1);
+    const gainCls = r.gain >= 0 ? 'green' : 'red';
+    const realCls = r.realVal >= totalPrincipal ? 'blue' : 'red';
+    tbody.innerHTML += `<tr>
+      <td class="name">${r.p.name}</td>
+      <td class="right">${rawPct}%</td>
+      <td class="right gold">${effPct}%<br><span style="color:var(--text3);font-size:9px">税${taxPct}%控除後</span></td>
+      <td class="right gold">¥${fmt(r.finalVal)}</td>
+      <td class="right ${gainCls}">¥${fmt(r.gain)}</td>
+      <td class="right ${realCls}">¥${fmt(r.realVal)}</td>
+      <td class="right"><span style="font-size:9px;color:var(--text3)">${r.p.cat === 'savings' || r.p.cat === 'time' ? '元本保証' : '元本非保証'}</span></td>
+    </tr>`;
+  });
+
+  // Chart
+  drawChart(results, years, totalPrincipal);
+
+  document.getElementById('resultsCard').classList.remove('hidden');
+  document.getElementById('resultsCard').classList.add('fade-in');
+  document.getElementById('resultsCard').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function drawChart(results, years, totalPrincipal) {
+  const ctx = document.getElementById('growthChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  const labels = Array.from({length: years + 1}, (_, i) => i === 0 ? '現在' : i + '年後');
+
+  // Principal line data
+  const initAmt  = parseFloat(document.getElementById('initAmount').value) || 0;
+  const monthlyAmt = parseFloat(document.getElementById('monthlyAmount').value) || 0;
+  const principalData = Array.from({length: years + 1}, (_, i) =>
+    Math.round(initAmt + monthlyAmt * 12 * i)
+  );
+
+  const PALETTE = ['#c9a94a','#4a7fc9','#4aad7a','#c97a4a','#9a4ac9','#4ac9c9','#c94a7a','#7ac94a','#c9c94a','#4a4ac9'];
+
+  const datasets = [
+    {
+      label: '元本（積立込み）',
+      data: principalData,
+      borderColor: 'rgba(255,255,255,0.2)',
+      backgroundColor: 'transparent',
+      borderDash: [6,4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      tension: 0,
+    },
+    ...results.map((r, i) => ({
+      label: r.p.name,
+      data: r.yearlyData.map(v => Math.round(v)),
+      borderColor: PALETTE[i % PALETTE.length],
+      backgroundColor: 'transparent',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0.3,
+    }))
+  ];
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: {
+          labels: { color:'#9a9790', font:{ family:'DM Mono', size:10 }, boxWidth:16, padding:12 }
+        },
+        tooltip: {
+          backgroundColor:'#181c22', borderColor:'#252a34', borderWidth:1,
+          titleColor:'#c9a94a', bodyColor:'#e8e4dc',
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ¥${ctx.parsed.y.toLocaleString()}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks:{ color:'#5c5a56', font:{ family:'DM Mono', size:10 }, maxTicksLimit:11 },
+          grid:{ color:'#1a1e26' }
+        },
+        y: {
+          ticks:{
+            color:'#5c5a56', font:{ family:'DM Mono', size:10 },
+            callback: v => '¥' + (v >= 100000000 ? (v/100000000).toFixed(1) + '億' : v >= 10000 ? (v/10000).toFixed(0) + '万' : v)
+          },
+          grid:{ color:'#1a1e26' }
+        }
+      }
+    }
+  });
+}
+
+function fmt(n) {
+  return Math.round(n).toLocaleString();
+}
+
+init();
+</script>
+</body>
+</html>
